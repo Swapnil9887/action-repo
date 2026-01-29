@@ -1,0 +1,23 @@
+name: Send webhook on push and pull_request
+
+on:
+  push: {}
+  pull_request: {}
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send event payload to webhook
+        env:
+          WEBHOOK_URL: ${{ secrets.WEBHOOK_URL }}
+        run: |
+          if [ -z "$WEBHOOK_URL" ]; then
+            echo "WEBHOOK_URL secret not set; skipping webhook POST"
+            exit 0
+          fi
+          if [ -z "$GITHUB_EVENT_PATH" ]; then
+            echo "GITHUB_EVENT_PATH not set; cannot read event payload"
+            exit 0
+          fi
+          curl -s -H "Content-Type: application/json" -H "X-GitHub-Event: $GITHUB_EVENT_NAME" --data @"$GITHUB_EVENT_PATH" "$WEBHOOK_URL"
